@@ -1,0 +1,60 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+type: object
+description: This is the root element documentation.
+properties:
+  Bar2:
+    description: This is Bar2 element documentation.
+    allOf:
+      - $ref: "#/$defs/Bar2"
+  Bar:
+    $ref: "#/$defs/Bar"
+  requiredAttr:
+    type: string
+    description: A required string attribute.
+  NestedElement:
+    type: string
+    description: Nested element with simple type documentation.
+  ComplexNestedElement:
+    type: object
+    description: Nested complex element documentation.
+    properties:
+      nestedAttr:
+        type: string
+        description: Nested attribute documentation.
+      InnerField:
+        type: string
+        description: Inner field documentation.
+    required:
+      - InnerField
+  optionalAttr:
+    type: string
+    description: An optional string attribute.
+  RestrictedElement:
+    type: string
+    description: Element with restricted simpleType documentation.
+    enum:
+      - value1
+      - value2
+  restrictedAttr:
+    type: string
+    description: Attribute with restricted simpleType.
+    enum:
+      - opt1
+      - opt2
+required:
+  - requiredAttr
+  - Bar2
+  - NestedElement
+  - ComplexNestedElement
+  - RestrictedElement
+$defs:
+  Bar2:
+    type: object
+    properties:
+      att:
+        type: string
+  Bar:
+    type: object
+    properties:
+      att:
+        type: string

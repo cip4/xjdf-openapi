@@ -32,7 +32,12 @@ public class SimpleTypeList extends SimpleType {
 
     @Override
     public Model getModel() {
-        return new Model(getName(), new Schema().type("array").items(getItemType()));
+        Schema schema = new Schema().type("array").items(getItemType());
+        var description = context.getDocumentationExtractor().extractDocumentation(node);
+        if (description != null) {
+            schema.description(description);
+        }
+        return new Model(getName(), schema);
     }
 
     public static class Factory implements SimpleType.Factory<SimpleTypeList> {

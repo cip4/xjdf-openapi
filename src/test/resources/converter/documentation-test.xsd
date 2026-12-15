@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema targetNamespace="http://www.CIP4.org/JDFSchema_2_0"
+           xmlns="http://www.CIP4.org/JDFSchema_2_0"
+           xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+    <xs:element name="Root">
+        <xs:annotation>
+            <xs:documentation>This is the root element documentation.</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:annotation>
+                <xs:documentation>Root complex type documentation.</xs:documentation>
+            </xs:annotation>
+            <xs:sequence>
+                <xs:element maxOccurs="1" minOccurs="0" ref="Bar"/>
+                <xs:element maxOccurs="1" minOccurs="1" ref="Bar2">
+                    <xs:annotation>
+                        <xs:documentation>This is Bar2 element documentation.</xs:documentation>
+                    </xs:annotation>
+                </xs:element>
+                <xs:element name="NestedElement" type="xs:string">
+                    <xs:annotation>
+                        <xs:documentation>Nested element with simple type documentation.</xs:documentation>
+                    </xs:annotation>
+                </xs:element>
+                <xs:element name="ComplexNestedElement">
+                    <xs:annotation>
+                        <xs:documentation>Nested complex element documentation.</xs:documentation>
+                    </xs:annotation>
+                    <xs:complexType>
+                        <xs:annotation>
+                            <xs:documentation>Nested complexType documentation.</xs:documentation>
+                        </xs:annotation>
+                        <xs:sequence>
+                            <xs:element name="InnerField" type="xs:string">
+                                <xs:annotation>
+                                    <xs:documentation>Inner field documentation.</xs:documentation>
+                                </xs:annotation>
+                            </xs:element>
+                        </xs:sequence>
+                        <xs:attribute name="nestedAttr" type="xs:string" use="optional">
+                            <xs:annotation>
+                                <xs:documentation>Nested attribute documentation.</xs:documentation>
+                            </xs:annotation>
+                        </xs:attribute>
+                    </xs:complexType>
+                </xs:element>
+                <xs:element name="RestrictedElement">
+                    <xs:annotation>
+                        <xs:documentation>Element with restricted simpleType documentation.</xs:documentation>
+                    </xs:annotation>
+                    <xs:simpleType>
+                        <xs:annotation>
+                            <xs:documentation>Nested simpleType restriction documentation.</xs:documentation>
+                        </xs:annotation>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="value1"/>
+                            <xs:enumeration value="value2"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:element>
+            </xs:sequence>
+            <xs:attribute name="optionalAttr" type="xs:string" use="optional">
+                <xs:annotation>
+                    <xs:documentation>An optional string attribute.</xs:documentation>
+                </xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="requiredAttr" type="xs:string" use="required">
+                <xs:annotation>
+                    <xs:documentation>A required string attribute.</xs:documentation>
+                </xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="restrictedAttr" use="optional">
+                <xs:annotation>
+                    <xs:documentation>Attribute with restricted simpleType.</xs:documentation>
+                </xs:annotation>
+                <xs:simpleType>
+                    <xs:annotation>
+                        <xs:documentation>Attribute restriction simpleType documentation.</xs:documentation>
+                    </xs:annotation>
+                    <xs:restriction base="xs:string">
+                        <xs:enumeration value="opt1"/>
+                        <xs:enumeration value="opt2"/>
+                    </xs:restriction>
+                </xs:simpleType>
+            </xs:attribute>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="Bar">
+        <xs:complexType>
+            <xs:attribute name="att" type="xs:string" use="optional"/>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="Bar2">
+        <xs:complexType>
+            <xs:attribute name="att" type="xs:string" use="optional"/>
+        </xs:complexType>
+    </xs:element>
+
+</xs:schema>

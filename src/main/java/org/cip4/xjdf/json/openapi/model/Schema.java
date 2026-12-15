@@ -29,6 +29,8 @@ public class Schema
 	@JsonProperty
 	private String type;
 	@JsonProperty
+	private String description;
+	@JsonProperty
 	private Schemas properties;
 	@JsonProperty
 	@Builder.Default

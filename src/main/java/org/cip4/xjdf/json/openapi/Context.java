@@ -18,6 +18,7 @@ public class Context {
     private final Node node;
     private final Map<String, Schemas> substitutionMap;
     private boolean substitutionMapInitialized = false;
+    private final DocumentationExtractor documentationExtractor;
 
     public Context(XPath xPath, TypeTranslator nameTranslator, Node node) {
         this(xPath, nameTranslator, node, new HashMap<>());
@@ -28,6 +29,7 @@ public class Context {
         this.nameTranslator = nameTranslator;
         this.node = node;
         this.substitutionMap = substitutionMap;
+        this.documentationExtractor = new DocumentationExtractor(xPath);
     }
 
     public Node evaluateNode(String xPathExpr) {

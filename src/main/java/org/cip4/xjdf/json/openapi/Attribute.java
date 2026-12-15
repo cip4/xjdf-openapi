@@ -22,7 +22,12 @@ public class Attribute implements Modelable {
 
     @Override
     public Model getModel() {
-        return new Model(getName(), attributeType().getModel().getSchema());
+        var schema = attributeType().getModel().getSchema();
+        var description = context.getDocumentationExtractor().extractDocumentation(node);
+        if (description != null) {
+            schema.description(description);
+        }
+        return new Model(getName(), schema);
     }
 
     private AttributeType attributeType() {

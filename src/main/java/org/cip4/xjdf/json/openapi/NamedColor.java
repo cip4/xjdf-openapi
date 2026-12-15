@@ -40,12 +40,17 @@ public class NamedColor extends SimpleType {
             throw new RuntimeException("Error evaluating pattern", e);
         }
 
+        Schema schema = new Schema()
+                .type("string")
+                .enumValues(values);
+        var description = context.getDocumentationExtractor().extractDocumentation(node);
+        if (description != null) {
+            schema.description(description);
+        }
 
         return new Model(
             getName(),
-            new Schema()
-                .type("string")
-                .enumValues(values)
+            schema
         );
     }
 

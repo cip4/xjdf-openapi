@@ -29,6 +29,12 @@ public class NamedElement implements Modelable {
         } else {
             schema = new ComplexType(context.descendant(localType), getName()).getModel().getSchema();
         }
+
+        var description = context.getDocumentationExtractor().extractDocumentation(context.getNode());
+        if (description != null) {
+            schema.description(description);
+        }
+
         return new Model(getName(), schema);
     }
 }

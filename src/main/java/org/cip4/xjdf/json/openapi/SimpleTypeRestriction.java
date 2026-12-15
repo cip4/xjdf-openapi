@@ -68,6 +68,11 @@ public class SimpleTypeRestriction extends SimpleType {
             schema.pattern(pattern);
         }
 
+        var description = context.getDocumentationExtractor().extractDocumentation(node);
+        if (description != null) {
+            schema.description(description);
+        }
+
         return new Model(getName(), schema);
     }
 

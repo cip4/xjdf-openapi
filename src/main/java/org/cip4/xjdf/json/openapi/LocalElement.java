@@ -4,6 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.cip4.xjdf.json.openapi.model.Model;
 import org.cip4.xjdf.json.openapi.model.Schema;
 import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+
+import javax.xml.xpath.XPathConstants;
 
 @RequiredArgsConstructor
 public class LocalElement implements Modelable {
@@ -61,6 +64,30 @@ public class LocalElement implements Modelable {
         return refNode != null ? refNode.getNodeValue() : null;
     }
 
+    /**
+     * Extract inline complexType or simpleType from element
+     */
+    private Schema getInlineType() {
+        try {
+            // Check for inline complexType
+            Node complexTypeNode = (Node) context.getXPath().evaluate(
+                "xs:complexType", node, XPathConstants.NODE);
+            if (complexTypeNode != null) {
+                return new ComplexType(context.descendant(complexTypeNode)).getModel().getSchema();
+            }
+
+            // Check for inline simpleType
+            Node simpleTypeNode = (Node) context.getXPath().evaluate(
+                "xs:simpleType", node, XPathConstants.NODE);
+            if (simpleTypeNode != null) {
+                return SimpleType.create(simpleTypeNode, context.descendant(simpleTypeNode)).getModel().getSchema();
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Error evaluating inline type", e);
+        }
+        return null;
+    }
+
     @Override
     public Model getModel() {
         Schema schema = deriveType();
@@ -74,6 +101,16 @@ public class LocalElement implements Modelable {
             }
             if (!maxOccurs.equals(Integer.MAX_VALUE)) {
                 schema.maxItems(maxOccurs);
+            }
+        }
+
+        var description = context.getDocumentationExtractor().extractDocumentation(node);
+        if (description != null) {
+            // If the schema is just a $ref, we need to wrap it to add description
+            if (schema.ref() != null && schema.type() == null) {
+                schema = new Schema().allOf(schema).description(description);
+            } else {
+                schema.description(description);
             }
         }
 
@@ -91,7 +128,15 @@ public class LocalElement implements Modelable {
         if (ref != null) {
             return context.getNameTranslator().translate(ref);
         }
+        
+        // Try inline complexType or simpleType
+        Schema inlineType = getInlineType();
+        if (inlineType != null) {
+            return inlineType;
+        }
+        
         Schema type = getType();
         return type != null ? type : new Schema();
     }
 }
+

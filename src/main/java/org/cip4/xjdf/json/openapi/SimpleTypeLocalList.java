@@ -32,9 +32,14 @@ public class SimpleTypeLocalList extends SimpleType {
 
     @Override
     public Model getModel() {
+        Schema schema = new Schema().type("array").items(getBase().getModel().getSchema());
+        var description = context.getDocumentationExtractor().extractDocumentation(node);
+        if (description != null) {
+            schema.description(description);
+        }
         return new Model(
             getName(),
-            new Schema().type("array").items(getBase().getModel().getSchema())
+            schema
         );
     }
 
