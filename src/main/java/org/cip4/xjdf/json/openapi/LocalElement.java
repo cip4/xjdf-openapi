@@ -104,7 +104,7 @@ public class LocalElement implements Modelable {
             }
         }
 
-        var description = context.getDocumentationExtractor().extractDocumentation(node);
+        var description = getDescription();
         if (description != null) {
             // If the schema is just a $ref, we need to wrap it to add description
             if (schema.ref() != null && schema.type() == null) {
@@ -115,6 +115,20 @@ public class LocalElement implements Modelable {
         }
 
         return new Model(getName(), schema);
+    }
+
+    private String getDescription() {
+        String description = context.getDocumentationExtractor().extractDocumentation(node);
+        if (description != null) {
+            return description;
+        }
+
+        String ref = getRef();
+        if (ref == null) {
+            return null;
+        }
+
+        return context.getDocumentationExtractor().extractReferencedElementDocumentation(ref, node);
     }
 
     private Schema listOf(Schema schema) {

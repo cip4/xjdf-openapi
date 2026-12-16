@@ -4,8 +4,12 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
@@ -28,6 +32,7 @@ public class JsonSchemaConverter
 	public static final String PREFIX = "#/$defs/";
 	private final Document doc;
 	private final XPath xPath;
+	private final DocumentationExtractor documentationExtractor;
 
 	public static final String XJDF_SCHEMA = "https://schema.cip4.org/jdfschema_2_2/xjdf.json";
 	public static final String XJMF_SCHEMA = "https://schema.cip4.org/jdfschema_2_2/xjmf.json";
@@ -37,6 +42,7 @@ public class JsonSchemaConverter
 		final SchemaReader reader = new SchemaReader();
 		this.doc = reader.readXml(sourceXsd);
 		this.xPath = reader.getXPath();
+		this.documentationExtractor = new DocumentationExtractor(this.xPath);
 	}
 
 	public Schemas convert(OutputStream xjdfOutputStream, OutputStream xjmfOutputStream)
@@ -52,6 +58,7 @@ public class JsonSchemaConverter
 		if (xjdfOutputStream != null)
 		{
 			final Schema xjdfSchema = convertModel("XJDF");
+			ensurePropertyDescriptions(xjdfSchema);
 			xjdfSchema.id("https://schema.cip4.org/jdfschema_2_2/xjdf.json");
 
 			try (OutputStreamWriter writer = new OutputStreamWriter(xjdfOutputStream, StandardCharsets.UTF_8))
@@ -69,6 +76,7 @@ public class JsonSchemaConverter
 		if (xjmfOutputStream != null)
 		{
 			final Schema xjmfSchema = convertModel("XJMF", xjdfTypes);
+			ensurePropertyDescriptions(xjmfSchema);
 			xjmfSchema.id("https://schema.cip4.org/jdfschema_2_2/xjmf.json");
 
 			try (OutputStreamWriter writer = new OutputStreamWriter(xjmfOutputStream, StandardCharsets.UTF_8))
@@ -98,6 +106,7 @@ public class JsonSchemaConverter
 		final Schema xjdfSchema = defs.remove(root);
 		xjdfSchema.schema("https://json-schema.org/draft/2020-12/schema");
 		xjdfSchema.defs(defs);
+		ensurePropertyDescriptions(xjdfSchema);
 		return xjdfSchema;
 	}
 
@@ -245,5 +254,198 @@ public class JsonSchemaConverter
 		{
 			throw new RuntimeException("Error evaluating XPath for substitute elements", e);
 		}
+	}
+
+	private void ensurePropertyDescriptions(Schema rootSchema)
+	{
+		final Set<Schema> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+		ensurePropertyDescriptionsRecursive(rootSchema, rootSchema, visited);
+	}
+
+	private void ensurePropertyDescriptionsRecursive(Schema schema, Schema rootSchema, Set<Schema> visited)
+	{
+		if (schema == null || !visited.add(schema))
+		{
+			return;
+		}
+
+		if (schema.properties() != null)
+		{
+			for (final Map.Entry<String, Schema> propertyEntry : schema.properties().entrySet())
+			{
+				Schema propertySchema = propertyEntry.getValue();
+				if (propertySchema == null)
+				{
+					continue;
+				}
+
+				if (isBlank(propertySchema.description()))
+				{
+					String description = inferDescription(propertySchema, rootSchema, new HashMap<>());
+					if (isBlank(description))
+					{
+						description = documentationExtractor.fallbackPropertyDescription(propertyEntry.getKey());
+					}
+					propertySchema = withDescription(propertySchema, description);
+					propertyEntry.setValue(propertySchema);
+				}
+
+				ensurePropertyDescriptionsRecursive(propertySchema, rootSchema, visited);
+			}
+		}
+
+		ensurePropertyDescriptionsRecursive(schema.items(), rootSchema, visited);
+		ensurePropertyDescriptionsRecursiveList(schema.allOf(), rootSchema, visited);
+		ensurePropertyDescriptionsRecursiveList(schema.oneOf(), rootSchema, visited);
+		ensurePropertyDescriptionsRecursiveList(schema.anyOf(), rootSchema, visited);
+		ensurePropertyDescriptionsRecursive(schema.not(), rootSchema, visited);
+
+		if (schema.defs() != null)
+		{
+			for (final Schema definition : schema.defs().values())
+			{
+				ensurePropertyDescriptionsRecursive(definition, rootSchema, visited);
+			}
+		}
+	}
+
+	private void ensurePropertyDescriptionsRecursiveList(List<Schema> schemas, Schema rootSchema, Set<Schema> visited)
+	{
+		if (schemas == null)
+		{
+			return;
+		}
+
+		for (final Schema childSchema : schemas)
+		{
+			ensurePropertyDescriptionsRecursive(childSchema, rootSchema, visited);
+		}
+	}
+
+	private Schema withDescription(Schema schema, String description)
+	{
+		if (schema.ref() != null && schema.type() == null)
+		{
+			return new Schema().allOf(schema).description(description);
+		}
+
+		schema.description(description);
+		return schema;
+	}
+
+	private String inferDescription(Schema schema, Schema rootSchema, Map<String, Boolean> seenRefs)
+	{
+		if (schema == null)
+		{
+			return null;
+		}
+
+		if (!isBlank(schema.description()))
+		{
+			return schema.description();
+		}
+
+		if (schema.ref() != null)
+		{
+			final String referenceDescription = inferDescriptionFromReference(schema.ref(), rootSchema, seenRefs);
+			if (!isBlank(referenceDescription))
+			{
+				return referenceDescription;
+			}
+		}
+
+		final String descriptionFromItems = inferDescription(schema.items(), rootSchema, seenRefs);
+		if (!isBlank(descriptionFromItems))
+		{
+			return descriptionFromItems;
+		}
+
+		final String descriptionFromAllOf = inferDescriptionFromList(schema.allOf(), rootSchema, seenRefs);
+		if (!isBlank(descriptionFromAllOf))
+		{
+			return descriptionFromAllOf;
+		}
+
+		final String descriptionFromOneOf = inferDescriptionFromList(schema.oneOf(), rootSchema, seenRefs);
+		if (!isBlank(descriptionFromOneOf))
+		{
+			return descriptionFromOneOf;
+		}
+
+		final String descriptionFromAnyOf = inferDescriptionFromList(schema.anyOf(), rootSchema, seenRefs);
+		if (!isBlank(descriptionFromAnyOf))
+		{
+			return descriptionFromAnyOf;
+		}
+
+		return null;
+	}
+
+	private String inferDescriptionFromList(List<Schema> schemas, Schema rootSchema, Map<String, Boolean> seenRefs)
+	{
+		if (schemas == null)
+		{
+			return null;
+		}
+
+		for (final Schema candidate : schemas)
+		{
+			final String description = inferDescription(candidate, rootSchema, seenRefs);
+			if (!isBlank(description))
+			{
+				return description;
+			}
+		}
+
+		return null;
+	}
+
+	private String inferDescriptionFromReference(String ref, Schema rootSchema, Map<String, Boolean> seenRefs)
+	{
+		if (isBlank(ref))
+		{
+			return null;
+		}
+
+		final String localReference = extractLocalDefinitionReference(ref);
+		if (isBlank(localReference) || seenRefs.putIfAbsent(localReference, Boolean.TRUE) != null)
+		{
+			return null;
+		}
+
+		if (rootSchema.defs() == null)
+		{
+			return null;
+		}
+
+		final Schema referencedSchema = rootSchema.defs().get(localReference);
+		return inferDescription(referencedSchema, rootSchema, seenRefs);
+	}
+
+	private String extractLocalDefinitionReference(String ref)
+	{
+		if (isBlank(ref))
+		{
+			return null;
+		}
+
+		final String trimmedRef = ref.trim();
+		if (!trimmedRef.startsWith(PREFIX))
+		{
+			return null;
+		}
+
+		final String definitionName = trimmedRef.substring(PREFIX.length());
+		if (isBlank(definitionName) || definitionName.contains("/"))
+		{
+			return null;
+		}
+
+		return definitionName;
+	}
+
+	private boolean isBlank(String value)
+	{
+		return value == null || value.trim().isEmpty();
 	}
 }

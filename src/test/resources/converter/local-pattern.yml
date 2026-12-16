@@ -3,4 +3,5 @@ type: object
 properties:
   Bar:
     type: string
+    description: No schema documentation available for 'Bar'.
     pattern: "[A-Z][A-Z]"

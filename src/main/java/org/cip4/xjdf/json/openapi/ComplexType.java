@@ -129,6 +129,19 @@ public class ComplexType implements Modelable {
             return null;
         }
 
+        String localDescription = context.getDocumentationExtractor().extractDocumentation(node);
+        if (localDescription != null) {
+            substitutes.replaceAll((key, schema) -> {
+                if (schema.ref() != null && schema.type() == null) {
+                    return new Schema()
+                        .allOf(schema)
+                        .description(localDescription);
+                }
+                schema.description(localDescription);
+                return schema;
+            });
+        }
+
         List<Schema> oneOf = substitutes.keySet().stream()
             .map(key -> new Schema().required(List.of(key))).collect(Collectors.toList());
 

@@ -3,6 +3,7 @@ type: object
 properties:
   Bar:
     type: array
+    description: No schema documentation available for 'Bar'.
     items:
       $ref: "#/$defs/Bar"
     maxItems: 10
@@ -12,3 +13,4 @@ $defs:
     properties:
       att:
         type: string
+        description: No schema documentation available for 'att'.

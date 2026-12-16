@@ -3,4 +3,5 @@ type: object
 properties:
   Bar:
     type: integer
+    description: No schema documentation available for 'Bar'.
     minimum: 2.0

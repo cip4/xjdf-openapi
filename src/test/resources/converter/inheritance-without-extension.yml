@@ -2,7 +2,9 @@ $schema: https://json-schema.org/draft/2020-12/schema
 type: object
 properties:
   Inheriting:
-    $ref: "#/$defs/Inheriting"
+    description: No schema documentation available for 'Inheriting'.
+    allOf:
+      - $ref: "#/$defs/Inheriting"
 required:
   - Inheriting
 $defs:

@@ -2,9 +2,13 @@ $schema: https://json-schema.org/draft/2020-12/schema
 type: object
 properties:
   SubstitutionType2:
-    $ref: "#/$defs/SubstitutionType2"
+    description: No schema documentation available for 'SubstitutionType2'.
+    allOf:
+      - $ref: "#/$defs/SubstitutionType2"
   SubstitutionType1:
-    $ref: "#/$defs/SubstitutionType1"
+    description: No schema documentation available for 'SubstitutionType1'.
+    allOf:
+      - $ref: "#/$defs/SubstitutionType1"
 oneOf:
   - required:
       - SubstitutionType2
@@ -16,6 +20,7 @@ $defs:
     properties:
       e2:
         type: string
+        description: No schema documentation available for 'e2'.
     required:
       - e2
   SubstitutionType1:
@@ -23,6 +28,7 @@ $defs:
     properties:
       e1:
         type: integer
+        description: No schema documentation available for 'e1'.
     required:
       - e1
   BaseType:

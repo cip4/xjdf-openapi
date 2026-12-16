@@ -2,13 +2,19 @@ $schema: https://json-schema.org/draft/2020-12/schema
 type: object
 properties:
   Bar2:
-    $ref: "#/$defs/Bar2"
+    description: No schema documentation available for 'Bar2'.
+    allOf:
+      - $ref: "#/$defs/Bar2"
   Bar:
-    $ref: "#/$defs/Bar"
+    description: No schema documentation available for 'Bar'.
+    allOf:
+      - $ref: "#/$defs/Bar"
   requiredAttr:
     type: string
+    description: No schema documentation available for 'requiredAttr'.
   optionalAttr:
     type: string
+    description: No schema documentation available for 'optionalAttr'.
 required:
   - requiredAttr
   - Bar2
@@ -18,8 +24,10 @@ $defs:
     properties:
       att:
         type: string
+        description: No schema documentation available for 'att'.
   Bar:
     type: object
     properties:
       att:
         type: string
+        description: No schema documentation available for 'att'.

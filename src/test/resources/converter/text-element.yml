@@ -3,5 +3,7 @@ type: object
 properties:
   Author:
     type: string
+    description: No schema documentation available for 'Author'.
   Text:
     type: string
+    description: No schema documentation available for 'Text'.

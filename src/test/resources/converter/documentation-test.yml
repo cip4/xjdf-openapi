@@ -7,7 +7,9 @@ properties:
     allOf:
       - $ref: "#/$defs/Bar2"
   Bar:
-    $ref: "#/$defs/Bar"
+    description: No schema documentation available for 'Bar'.
+    allOf:
+      - $ref: "#/$defs/Bar"
   requiredAttr:
     type: string
     description: A required string attribute.
@@ -53,8 +55,10 @@ $defs:
     properties:
       att:
         type: string
+        description: No schema documentation available for 'att'.
   Bar:
     type: object
     properties:
       att:
         type: string
+        description: No schema documentation available for 'att'.

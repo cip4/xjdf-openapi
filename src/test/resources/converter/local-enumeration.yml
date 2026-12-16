@@ -3,6 +3,7 @@ type: object
 properties:
   Bar:
     type: string
+    description: No schema documentation available for 'Bar'.
     enum:
       - V1
       - V2

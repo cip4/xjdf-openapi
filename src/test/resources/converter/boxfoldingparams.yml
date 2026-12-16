@@ -2,7 +2,9 @@ $schema: https://json-schema.org/draft/2020-12/schema
 type: object
 properties:
   BoxFoldingParams:
-    $ref: "#/$defs/BoxFoldingParams"
+    description: No schema documentation available for 'BoxFoldingParams'.
+    allOf:
+      - $ref: "#/$defs/BoxFoldingParams"
 required:
   - BoxFoldingParams
 $defs:
@@ -13,6 +15,7 @@ $defs:
         properties:
           BoxFoldAction:
             type: array
+            description: No schema documentation available for 'BoxFoldAction'.
             items:
               $ref: "#/$defs/BoxFoldAction"
   BoxFoldAction: {}

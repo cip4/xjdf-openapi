@@ -1,6 +1,7 @@
 package org.cip4.xjdf.json.openapi;
 
 import lombok.Getter;
+import org.cip4.xjdf.json.openapi.model.Schema;
 import org.cip4.xjdf.json.openapi.model.Schemas;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -60,15 +61,40 @@ public class Context {
                 for (int i = 0; i < nodes.getLength(); i++) {
                     Node item = nodes.item(i);
                     String substitutionGroup = item.getAttributes().getNamedItem("substitutionGroup").getNodeValue();
-                    String type = item.getAttributes().getNamedItem("type").getNodeValue();
+                    Node typeNode = item.getAttributes().getNamedItem("type");
+                    if (typeNode == null) {
+                        continue;
+                    }
+
+                    String type = typeNode.getNodeValue();
+                    Schema translatedType = nameTranslator.translate(type);
+
+                    String description = documentationExtractor.extractDocumentation(item);
+                    if (description == null) {
+                        description = documentationExtractor.extractTypeDocumentation(type, item);
+                    }
+                    if (description != null) {
+                        translatedType = wrapRefWithDescription(translatedType, description);
+                    }
 
                     substitutionMap.computeIfAbsent(substitutionGroup, k -> new Schemas())
-                                   .put(type, nameTranslator.translate(type));
+                                   .put(type, translatedType);
                 }
             } catch (Exception e) {
                 throw new RuntimeException("Error initializing substitution map", e);
             }
         }
         return substitutionMap.get(elementName);
+    }
+
+    private Schema wrapRefWithDescription(Schema schema, String description) {
+        if (schema.ref() != null && schema.type() == null) {
+            return new Schema()
+                .allOf(schema)
+                .description(description);
+        }
+
+        schema.description(description);
+        return schema;
     }
 }

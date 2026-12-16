@@ -3,6 +3,7 @@ type: object
 properties:
   Bar:
     type: array
+    description: No schema documentation available for 'Bar'.
     items:
       $ref: "#/$defs/Enumeration"
 $defs:
