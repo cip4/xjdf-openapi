@@ -1,0 +1,34 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+type: object
+properties:
+  MISDetails:
+    description: MISDetails is a container for MIS related information.
+    allOf:
+      - $ref: "#/$defs/MISDetails"
+  Part:
+    type: array
+    description: Part elements define the context in which the individual Resource
+      is used.
+    items:
+      $ref: "#/$defs/Part"
+  PartOverride:
+    description: Local PartOverride description.
+    allOf:
+      - $ref: "#/$defs/PartOverride"
+  Undocumented:
+    description: No schema documentation available for 'Undocumented'.
+    allOf:
+      - $ref: "#/$defs/Undocumented"
+$defs:
+  MISDetails:
+    type: object
+    description: MISDetails is a container for MIS related information.
+  Part:
+    type: object
+    description: Part elements define the context in which the individual Resource
+      is used.
+  PartOverride:
+    type: object
+    description: Referenced PartOverride description that should not be used.
+  Undocumented:
+    type: object

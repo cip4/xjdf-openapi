@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema targetNamespace="http://www.CIP4.org/JDFSchema_2_0"
+           xmlns="http://www.CIP4.org/JDFSchema_2_0"
+           xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+    <xs:element name="Root">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element maxOccurs="1" minOccurs="0" ref="MISDetails"/>
+                <xs:element maxOccurs="unbounded" minOccurs="0" ref="Part"/>
+                <xs:element maxOccurs="1" minOccurs="0" ref="PartOverride">
+                    <xs:annotation>
+                        <xs:documentation>Local PartOverride description.</xs:documentation>
+                    </xs:annotation>
+                </xs:element>
+                <xs:element maxOccurs="1" minOccurs="0" ref="Undocumented"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="MISDetails">
+        <xs:complexType>
+            <xs:annotation>
+                <xs:documentation>MISDetails is a container for MIS related information.</xs:documentation>
+            </xs:annotation>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="Part">
+        <xs:complexType>
+            <xs:annotation>
+                <xs:documentation>Part elements define the context in which the individual Resource is used.</xs:documentation>
+            </xs:annotation>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="PartOverride">
+        <xs:complexType>
+            <xs:annotation>
+                <xs:documentation>Referenced PartOverride description that should not be used.</xs:documentation>
+            </xs:annotation>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="Undocumented">
+        <xs:complexType/>
+    </xs:element>
+
+</xs:schema>

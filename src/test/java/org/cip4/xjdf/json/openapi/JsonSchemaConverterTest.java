@@ -12,7 +12,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -36,6 +38,8 @@ import com.networknt.schema.SchemaId;
 import com.networknt.schema.SchemaLocation;
 import com.networknt.schema.SchemaValidatorsConfig;
 import com.networknt.schema.SpecVersion.VersionFlag;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 
@@ -527,6 +531,102 @@ public class JsonSchemaConverterTest
 						missingDescriptions.isEmpty(),
 						() -> entry.getKey() + " has missing descriptions: " + String.join(", ", missingDescriptions));
 			}
+		}
+	}
+
+	@Test
+	void generatedXjdfAndXjmfJsonHaveNoDanglingRefs() throws Exception
+	{
+		try (InputStream xjdfXsd = JsonSchemaConverterTest.class.getResourceAsStream("/xjdf.xsd");
+		     ByteArrayOutputStream xjdfOutput = new ByteArrayOutputStream();
+		     ByteArrayOutputStream xjmfOutput = new ByteArrayOutputStream())
+		{
+			Assertions.assertNotNull(xjdfXsd, "Missing test resource '/xjdf.xsd'.");
+
+			final JsonSchemaConverter converter = new JsonSchemaConverter(xjdfXsd);
+			converter.convert(xjdfOutput, xjmfOutput);
+
+			final ObjectMapper mapper = new ObjectMapper();
+			final JsonNode xjdfJson = mapper.readTree(xjdfOutput.toByteArray());
+			final JsonNode xjmfJson = mapper.readTree(xjmfOutput.toByteArray());
+
+			final Map<String, JsonNode> documentsById = new HashMap<>();
+			registerSchemaDocument(documentsById, JsonSchemaConverter.XJDF_SCHEMA, xjdfJson);
+			registerSchemaDocument(documentsById, JsonSchemaConverter.XJMF_SCHEMA, xjmfJson);
+
+			final List<String> danglingRefs = new ArrayList<>();
+			collectDanglingRefs(xjdfJson, "$", xjdfJson, "XJDF", documentsById, danglingRefs);
+			collectDanglingRefs(xjmfJson, "$", xjmfJson, "XJMF", documentsById, danglingRefs);
+
+			Assertions.assertTrue(
+					danglingRefs.isEmpty(),
+					"Dangling $ref values detected:\n" + String.join("\n", danglingRefs));
+		}
+	}
+
+	private static void registerSchemaDocument(Map<String, JsonNode> documentsById, String expectedId, JsonNode document)
+	{
+		documentsById.put(expectedId, document);
+		final JsonNode idNode = document.get("$id");
+		if (idNode != null && !isBlank(idNode.asText()))
+		{
+			documentsById.put(idNode.asText(), document);
+		}
+	}
+
+	private static void collectDanglingRefs(JsonNode node, String path, JsonNode currentDocument, String documentName, Map<String, JsonNode> documentsById, List<String> danglingRefs)
+	{
+		if (node == null)
+		{
+			return;
+		}
+
+		if (node.isObject())
+		{
+			final JsonNode refNode = node.get("$ref");
+			if (refNode != null && refNode.isTextual())
+			{
+				validateRef(refNode.asText(), path, currentDocument, documentName, documentsById, danglingRefs);
+			}
+
+			final Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+			while (fields.hasNext())
+			{
+				final Map.Entry<String, JsonNode> field = fields.next();
+				collectDanglingRefs(field.getValue(), path + "." + field.getKey(), currentDocument, documentName, documentsById, danglingRefs);
+			}
+		}
+		else if (node.isArray())
+		{
+			for (int i = 0; i < node.size(); i++)
+			{
+				collectDanglingRefs(node.get(i), path + "[" + i + "]", currentDocument, documentName, documentsById, danglingRefs);
+			}
+		}
+	}
+
+	private static void validateRef(String ref, String path, JsonNode currentDocument, String documentName, Map<String, JsonNode> documentsById, List<String> danglingRefs)
+	{
+		final int hashIndex = ref.indexOf('#');
+		final String targetDocumentId = hashIndex >= 0 ? ref.substring(0, hashIndex) : ref;
+		final String fragment = hashIndex >= 0 ? ref.substring(hashIndex + 1) : "";
+
+		final JsonNode targetDocument = isBlank(targetDocumentId) ? currentDocument : documentsById.get(targetDocumentId);
+		if (targetDocument == null)
+		{
+			danglingRefs.add(documentName + " " + path + " -> " + ref + " (missing target document)");
+			return;
+		}
+
+		if (fragment.isEmpty())
+		{
+			return;
+		}
+
+		final JsonNode targetNode = fragment.startsWith("/") ? targetDocument.at(fragment) : null;
+		if (targetNode == null || targetNode.isMissingNode())
+		{
+			danglingRefs.add(documentName + " " + path + " -> " + ref + " (missing target location)");
 		}
 	}
 
